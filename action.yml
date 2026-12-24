@@ -1,5 +1,5 @@
 name: statuswire
-description: After a failed job, see whether GitHub, npm or another service you depend on had an incident at the time.
+description: Is the red build you, or them? Your CI warns you when GitHub, npm or another service it depends on has an incident.
 branding:
   icon: activity
   color: blue

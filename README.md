@@ -4,7 +4,7 @@
 
 <h3 align="center">Is it your build, or is it GitHub?</h3>
 
-<p align="center">After a failed job, see which of the services it depends on had an incident at the time.</p>
+<p align="center">One step in your CI. It warns you when a service you depend on has an incident, and checks again if the build fails.</p>
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> ·
