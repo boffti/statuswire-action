@@ -38,7 +38,7 @@ if (!serving) {
 
 async function checks(FROM) {
   const dir = mkdtempSync(join(tmpdir(), "statuswire-action-"));
-  const metadata = readFileSync(new URL("action.yml", import.meta.url), "utf8");
+  const metadata = readFileSync(new URL("action.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n"); // git on Windows adds the \r
   const file = (stage) => fileURLToPath(new URL(new RegExp(`^  ${stage}: (\\S+)$`, "m").exec(metadata)[1], import.meta.url));
 
   async function run(stage, env) {
@@ -60,9 +60,9 @@ async function checks(FROM) {
 
   // After the job, only when it failed. The runner decides that from this line.
   assert.match(metadata, /^  post-if: failure\(\)/m);
-  assert.match(metadata, /^  using: node24\r?$/m);
+  assert.match(metadata, /^  using: node24$/m);
   // Stopping a job is only ever asked for.
-  assert.match(metadata, /^  stop:\r?\n(?:    .*\n)*?    default: "false"\r?$/m);
+  assert.match(metadata, /^  stop:\n(?:    .*\n)*?    default: "false"$/m);
 
   // ---------- how names are separated ----------
   for (const [text, names] of [
