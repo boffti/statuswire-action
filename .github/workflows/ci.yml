@@ -40,20 +40,19 @@ jobs:
           tar -xzf "$RUNNER_TEMP/statuswire-$version.tgz" -C "$RUNNER_TEMP"
           diff -r "$RUNNER_TEMP/package" statuswire
 
-  # The Action itself, on a made-up statuswire that reports an incident at Stripe. Two of the three cases fail on
-  # purpose, which continue-on-error keeps from failing the run. `verify` then looks at how each one ended.
+  # The Action itself, on a made-up statuswire that reports an incident at Stripe. `verify` then reads what each case
+  # wrote on its job. No job fails on purpose, because GitHub would mark the commit with a red cross for it.
   use:
     name: use ${{ matrix.case }} ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
-    continue-on-error: ${{ matrix.case != 'passes' }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        case: [passes, fails, stops]
+        case: [passes, stops, after]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,12 +62,21 @@ jobs:
         run: |
           node check.mjs serve 8787 > /dev/null 2>&1 &
           curl --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/
+      # The after-job part runs only on a job that failed. For one case it runs always instead.
+      # ponytail: so `post-if: failure()` itself is GitHub's word, and check.mjs only looks that the line is there.
+      - if: matrix.case == 'after'
+        shell: bash
+        run: |
+          sed -i.bak 's/post-if: failure()/post-if: always()/' action.yml
+          grep 'post-if: always()' action.yml
       - uses: ./
+        id: statuswire
+        continue-on-error: ${{ matrix.case == 'stops' }}
         with:
           services: stripe, Google Cloud
           stop: ${{ matrix.case == 'stops' }}
           from: http://127.0.0.1:8787
-      - if: matrix.case == 'fails'
+      - if: steps.statuswire.outcome != (matrix.case == 'stops' && 'failure' || 'success')
         run: exit 1
 
   # The after-job part writes a warning on its job, and those can be read once the job is over.
@@ -93,7 +101,7 @@ jobs:
             if grep -q '^Incidents in the last .*: 1 of 2 services' <<< "$notes"; then after=yes; fi
             echo "$os, $case: ended in $conclusion, warned in the step: $before, warned after the job: $after"
             case "$case $conclusion $before $after" in
-              "passes success yes no" | "fails failure yes yes" | "stops failure yes no") good=$((good + 1)) ;;
+              "passes success yes no" | "stops success yes no" | "after success yes yes") good=$((good + 1)) ;;
             esac
           done <<< "$jobs"
           echo "$good of 9 as they should be"

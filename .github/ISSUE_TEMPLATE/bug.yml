@@ -1,0 +1,32 @@
+name: Bug
+description: The Action did something you did not expect
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: For a security problem, do not use this form. See [SECURITY.md](https://github.com/boffti/statuswire-action/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: step
+    attributes:
+      label: The step in your workflow
+      description: The lines from `uses` to the end of `with`. This issue is public, so leave out anything private.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: What its log said
+      description: From the step itself, or from "Post Run boffti/statuswire-action" at the end of the job.
+      render: text
+  - type: input
+    id: runner
+    attributes:
+      label: Runner
+      description: Such as ubuntu-latest, or the version of a self-hosted runner.

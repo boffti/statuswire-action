@@ -1,0 +1,7 @@
+contact_links:
+  - name: Security problem
+    url: https://github.com/boffti/statuswire-action/security/advisories/new
+    about: Please do not open an issue. This form is private.
+  - name: A service is missing or read wrongly
+    url: https://github.com/boffti/statuswire/issues/new/choose
+    about: The catalogue of services is kept in the statuswire repo.
