@@ -1,0 +1,103 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node check.mjs
+
+  # statuswire/ is the npm package, byte for byte, in the version its package.json states.
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          version=$(node -p "require('./statuswire/package.json').version")
+          npm pack "statuswire@$version" --registry=https://registry.npmjs.org --pack-destination "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/statuswire-$version.tgz" -C "$RUNNER_TEMP"
+          diff -r "$RUNNER_TEMP/package" statuswire
+
+  # The Action itself, on a made-up statuswire that reports an incident at Stripe. Two of the three cases fail on
+  # purpose, which continue-on-error keeps from failing the run. `verify` then looks at how each one ended.
+  use:
+    name: use ${{ matrix.case }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    continue-on-error: ${{ matrix.case != 'passes' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        case: [passes, fails, stops]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Not `background: true`: the runner waits for such a step before the after-job steps, and this one never ends.
+      - shell: bash
+        run: |
+          node check.mjs serve 8787 > /dev/null 2>&1 &
+          curl --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/
+      - uses: ./
+        with:
+          services: stripe, Google Cloud
+          stop: ${{ matrix.case == 'stops' }}
+          from: http://127.0.0.1:8787
+      - if: matrix.case == 'fails'
+        run: exit 1
+
+  # The after-job part writes a warning on its job, and those can be read once the job is over.
+  verify:
+    needs: use
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # the jobs of this run
+      checks: read # their warnings
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name | startswith("use ")) | "\(.id) \(.conclusion) \(.name)"')
+          good=0
+          while read -r id conclusion _ case os; do
+            notes=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[].message')
+            before=no after=no
+            if grep -q '^Open incidents: 1 of 2 services' <<< "$notes"; then before=yes; fi
+            if grep -q '^Incidents in the last .*: 1 of 2 services' <<< "$notes"; then after=yes; fi
+            echo "$os, $case: ended in $conclusion, warned in the step: $before, warned after the job: $after"
+            case "$case $conclusion $before $after" in
+              "passes success yes no" | "fails failure yes yes" | "stops failure yes no") good=$((good + 1)) ;;
+            esac
+          done <<< "$jobs"
+          echo "$good of 9 as they should be"
+          if [ "$good" != 9 ]; then
+            echo "If only the failed jobs were run again, run all of them again: a job that was not has a new id, without its warnings."
+            exit 1
+          fi

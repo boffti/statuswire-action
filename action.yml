@@ -1,0 +1,19 @@
+name: statuswire
+description: After a failed job, see whether GitHub, npm or another service you depend on had an incident at the time.
+branding:
+  icon: activity
+  color: blue
+inputs:
+  services:
+    description: The services to ask about, by catalogue id or name, separated by spaces. With a comma or a new line in it, those separate instead, so that a name can hold spaces.
+    required: true
+  stop:
+    description: Set to true to fail this step when a listed service has an open incident.
+    default: "false"
+  from:
+    description: The address of your own copy of statuswire. Without it, https://feeds.statuswire.foo is asked.
+runs:
+  using: node24
+  main: main.mjs
+  post: post.mjs
+  post-if: failure() # the job's status: not after a cancelled job
