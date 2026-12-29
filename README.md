@@ -18,6 +18,8 @@
   <a href="https://github.com/boffti/statuswire-action/actions/workflows/ci.yml"><img src="https://github.com/boffti/statuswire-action/actions/workflows/ci.yml/badge.svg?branch=main" alt="Checks on the main branch"></a>
   <a href="https://github.com/boffti/statuswire-action/releases/latest"><img src="https://img.shields.io/github/v/release/boffti/statuswire-action?label=release&style=flat-square&labelColor=171717&color=52525b" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-52525b?style=flat-square&labelColor=171717" alt="MIT license"></a>
+  <a href="https://www.npmjs.com/package/statuswire"><img src="https://img.shields.io/npm/v/statuswire?label=npm&logo=npm&logoColor=white&style=flat-square&labelColor=171717&color=cb3837" alt="The statuswire command on npm"></a>
+  <a href="https://claude.ai/plugins/id/7eea8ed1-8491-4851-bdeb-684f65c70388%40anthropic-plugin-directory?via=directory"><img src="https://img.shields.io/badge/Claude-plugin-ae5630?logo=claude&logoColor=white&style=flat-square&labelColor=171717" alt="The statuswire plugin in Claude&#39;s directory"></a>
 </p>
 
 <p align="center">
@@ -106,7 +108,7 @@ steps:
 **Pin it.** A tag can be moved. The full commit SHA of a release cannot ([GitHub's advice on actions from others](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions)):
 
 ```yaml
-- uses: boffti/statuswire-action@d9e49b03643ffbad08a865c79eaedb33f55cd4d4 # v1.0.0
+- uses: boffti/statuswire-action@1c9a15ecb28e27604b679ce7e2e1d1ce667a2a65 # v1.0.1
   with:
     services: stripe github npm
 ```
@@ -167,7 +169,7 @@ Like any server, that copy sees the IP address the request comes from. The hoste
 
 | | |
 | --- | --- |
-| **Elsewhere** | [The same command in GitLab, CodeBuild or a terminal](https://github.com/boffti/statuswire-feeds/blob/main/cli/README.md) · [From an AI assistant](https://github.com/boffti/statuswire-feeds/blob/main/docs/mcp.md) |
+| **Elsewhere** | [The same command in GitLab, CodeBuild or a terminal](https://github.com/boffti/statuswire-feeds/blob/main/cli/README.md) · [In Claude](https://github.com/matangilabs/statuswire-plugin) · [From another AI assistant](https://github.com/boffti/statuswire-feeds/blob/main/docs/mcp.md) |
 | **The rest of statuswire** | [The wall](https://github.com/boffti/statuswire) · [The feed service and its open data](https://github.com/boffti/statuswire-feeds) · [Run your own](https://github.com/boffti/statuswire#quick-start) |
 | **Check it** | [What the service reads, stores and sends](https://github.com/boffti/statuswire-feeds/blob/main/TRUST.md) · [Security](SECURITY.md) |
 
